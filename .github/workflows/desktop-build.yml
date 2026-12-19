@@ -27,8 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
+          cache: ''
       - run: npm install --package-lock-only
       - run: npm ci
       - run: npm run dist:${{ matrix.target }}
