@@ -1,17 +1,61 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<meta name="theme-color" content="#0b0d10"/><link rel="manifest" href="/static/manifest.webmanifest"/>
-<title>PROMBARJIN Ω Enterprise X</title><link rel="stylesheet" href="/static/app.css"/>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="theme-color" content="#0b0d10"/>
+<meta name="description" content="PROMPRJIN ASTRA X208 + ΩNEXUS + INSTINCT — نظام التشغيل المؤسسي المتكامل"/>
+<link rel="manifest" href="/static/manifest.webmanifest"/>
+<title>PROMPRJIN ASTRA X208 + ΩNEXUS + INSTINCT</title>
+<link rel="stylesheet" href="/static/app.css"/>
 </head>
-<body><main class="shell">
-<header><div><div class="eyebrow">OMEGA ENTERPRISE X</div><h1>PROMBARJIN</h1><p>Internet-connected executive intelligence workspace</p></div><div class="status" id="status">ONLINE</div></header>
-<section class="grid"><aside>
-<div class="panel"><h2>Live Sources</h2><div class="chip">Web Research</div><div class="chip">Market Data</div><div class="chip">Memory</div><div class="chip">Quality</div><p class="muted">Connect API keys on the server; never put secrets in the browser.</p></div>
-<div class="panel"><h2>Market</h2><div class="market"><input id="symbol" value="AAPL" aria-label="symbol"/><button id="quote">LIVE QUOTE</button></div><pre id="quoteOut">Waiting...</pre></div>
-<div class="panel"><h2>Session</h2><pre id="profile">No task yet.</pre></div>
-</aside>
-<section class="panel workspace"><div id="chat" class="chat"></div><div class="composer"><textarea id="input" placeholder="Ask PROMBARJIN to analyze, research, model, decide, write, or plan..."></textarea><button id="send">EXECUTE</button></div></section>
-</section><footer><span>Internet ready</span><span>Live market gateway</span><span>Installable PWA</span></footer>
-</main><script src="/static/app.js"></script></body></html>
+<body>
+<main class="shell">
+<header>
+  <div>
+    <div class="eyebrow">PROMPRJIN ASTRA X208 • ΩNEXUS • INSTINCT</div>
+    <h1>ASTRA X208</h1>
+    <p>نظام التشغيل المؤسسي المتكامل للبحث والتحليل والحوكمة وإدارة التنفيذ</p>
+  </div>
+  <div class="status" id="status">جارٍ التحقق من الخادم</div>
+</header>
+<section class="grid">
+  <aside>
+    <div class="panel">
+      <h2>المصادر والتكاملات</h2>
+      <div class="chip">البحث والتحقق</div>
+      <div class="chip">بيانات السوق</div>
+      <div class="chip">الذاكرة والسجلات</div>
+      <div class="chip">الحوكمة والتدقيق</div>
+      <p class="muted">لا يُعرض أي تكامل باعتباره متصلًا إلا بعد اختبار الاتصال والصلاحيات فعليًا.</p>
+    </div>
+    <div class="panel">
+      <h2>بيانات السوق</h2>
+      <div class="market">
+        <input id="symbol" value="AAPL" aria-label="رمز السوق"/>
+        <button id="quote">جلب السعر</button>
+      </div>
+      <pre id="quoteOut">لم يتم جلب بيانات بعد.</pre>
+    </div>
+    <div class="panel">
+      <h2>حالة المهمة</h2>
+      <pre id="profile">لا توجد مهمة قيد التنفيذ.</pre>
+    </div>
+  </aside>
+  <section class="panel workspace">
+    <div id="chat" class="chat"></div>
+    <div class="composer">
+      <textarea id="input" placeholder="اكتب المهمة: بحث، تحقق، تحليل، تقييم مخاطر، إعداد تقرير أو خطة تنفيذ..."></textarea>
+      <button id="send">تنفيذ المهمة</button>
+    </div>
+  </section>
+</section>
+<footer>
+  <span>واجهة عربية</span>
+  <span>وضع اتصال يتحقق من حالته</span>
+  <span>PWA قابلة للتثبيت</span>
+</footer>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

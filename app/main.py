@@ -1,10 +1,12 @@
+import os
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from .db import init_db, add_message, get_messages, add_memory, get_memories, add_decision, get_decisions
+from .db import init_db, add_message, get_messages, add_memory, get_memories, add_decision, get_decisions, connect, _execute, database_url
 from .ai import generate_reply
 from .online import quote, fetch_public_source
 from .omega_engine import EvidenceItem, build_runtime_context, final_quality_gate
@@ -32,7 +34,34 @@ def _collect_research_evidence(message:str):
 async def lifespan(app:FastAPI):
     init_db(); init_reconciliation_db(); yield
 
-app=FastAPI(title='PROMBARJIN Ω Enterprise X',version='3.0.0',lifespan=lifespan)
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+IS_PRODUCTION = APP_ENV in {"production", "prod"}
+app=FastAPI(
+    title="PROMBARJIN Ω Enterprise X",
+    version="3.0.0",
+    lifespan=lifespan,
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
+)
+
+
+@app.middleware("http")
+async def production_api_bearer_gate(request: Request, call_next):
+    if os.getenv("APP_ENV", "development").strip().lower() in {"production", "prod"} and request.url.path.startswith("/api/"):
+        if not database_url():
+            return JSONResponse({"detail": "API is locked: production requires a durable PostgreSQL DATABASE_URL; SQLite fallback is not accepted."}, status_code=503)
+        expected = os.getenv("API_AUTH_TOKEN", "")
+        if len(expected) < 32:
+            return JSONResponse(
+                {"detail": "API is locked: configure a random API_AUTH_TOKEN of at least 32 characters."},
+                status_code=503,
+            )
+        authorization = request.headers.get("authorization", "")
+        scheme, _, supplied = authorization.partition(" ")
+        if scheme.lower() != "bearer" or not secrets.compare_digest(supplied, expected):
+            return JSONResponse({"detail": "Authentication required."}, status_code=401)
+    return await call_next(request)
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
 init_db(); init_reconciliation_db()
 
@@ -44,7 +73,60 @@ class DecisionRequest(BaseModel): title:str; rationale:str; confidence:int=75
 def home(): return (BASE/'static/index.html').read_text(encoding='utf-8')
 
 @app.get('/health')
-def health(): return {'status':'ok','service':'prombarjin-enterprise-x','version':'3.0.0','internet_gateway':True,'market_gateway':True,'omega_runtime':True,'governance_gate':True,'offline_reconciliation':True,'ledger_integrity':ledger_verify()}
+def health():
+    database_ok = False
+    database_error = None
+    try:
+        with connect() as connection:
+            _execute(connection, "SELECT 1")
+            database_ok = True
+    except Exception as exc:
+        database_error = type(exc).__name__
+
+    try:
+        ledger = ledger_verify()
+    except Exception as exc:
+        ledger = {"valid": False, "reason": type(exc).__name__}
+
+    service_ok = database_ok and bool(ledger.get("valid"))
+    return {
+        "status": "ok" if service_ok else "degraded",
+        "service": "prombarjin-enterprise-x",
+        "version": "3.0.0",
+        "database": {"reachable": database_ok, "error_type": database_error},
+        "ledger_integrity": ledger,
+        "capabilities": {
+            "omega_runtime": "loaded",
+            "governance_rules": "implemented_but_not_production_certified",
+            "offline_reconciliation": "implemented_with_server_side_hash_chain",
+            "public_source_fetch": "allowlisted_https_with_redirect_validation",
+            "market_quote": "public_provider_not_health_checked",
+        },
+        "application_integrations": {
+            "notion": "not_connected_to_this_backend",
+            "airtable": "not_connected_to_this_backend",
+            "n8n": "not_connected",
+            "email_sending": "not_connected",
+        },
+        "security": {
+            "environment": os.getenv("APP_ENV", "development").strip().lower(),
+            "shared_bearer_gate": (
+                "configured" if len(os.getenv("API_AUTH_TOKEN", "")) >= 32
+                else ("development_bypass" if os.getenv("APP_ENV", "development").strip().lower() not in {"production", "prod"} else "not_configured")
+            ),
+            "full_user_identity_and_rbac": "not_implemented",
+            "tenant_isolation": "not_implemented",
+            "database_durability": "postgresql_configured" if database_url() else "sqlite_fallback_not_production_safe",
+        },
+        "production_ready": False,
+        "production_blockers": [
+            "Role-based user authentication and authorization are not implemented; the shared bearer token is only a perimeter gate.",
+            "Tenant isolation has not been implemented or independently tested.",
+            "External application connectors and credentials are not configured in this backend.",
+            "Production deployment, backup restoration, and disaster-recovery tests are not evidenced.",
+            "Android artifact is a debug build, not a signed production release.",
+        ],
+    }
 
 @app.get('/api/state')
 def state(): return {'memories':get_memories(),'decisions':get_decisions(),'messages':get_messages()}
