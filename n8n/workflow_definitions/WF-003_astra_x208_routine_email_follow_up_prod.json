@@ -1,0 +1,267 @@
+{
+  "name": "WF-003 ASTRA X208 - ROUTINE EMAIL FOLLOW-UP (PROD)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "astra-email-followup-prod",
+        "responseMode": "onReceived"
+      },
+      "id": "n1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ASTRA_API_URL}}/api/v1/email/evaluate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify($json.body)}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{$execution.id}}-Policy_Evaluate"
+            },
+            {
+              "name": "X-Correlation-ID",
+              "value": "={{$execution.id}}"
+            }
+          ]
+        }
+      },
+      "id": "n2",
+      "name": "Policy Evaluate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_IN_N8N_UI",
+          "name": "ASTRA_API_TOKEN"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{$json.allowed_automatic}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "n3",
+      "name": "Class B Allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "toRecipients": "={{$json.recipient}}",
+        "subject": "={{$json.subject}}",
+        "bodyContent": "={{$json.body_text}}"
+      },
+      "id": "n4",
+      "name": "Outlook Send",
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ],
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "REPLACE_IN_N8N_UI",
+          "name": "OUTLOOK_CRED"
+        }
+      },
+      "disabled": true,
+      "notes": "DISABLED until acceptance tests pass. Never auto-retry."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ASTRA_API_URL}}/api/v1/email/results",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify({message_id:$json.id,sent_at:new Date().toISOString(),result:'sent'})}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{$execution.id}}-Record_Result"
+            },
+            {
+              "name": "X-Correlation-ID",
+              "value": "={{$execution.id}}"
+            }
+          ]
+        }
+      },
+      "id": "n5",
+      "name": "Record Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_IN_N8N_UI",
+          "name": "ASTRA_API_TOKEN"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ASTRA_API_URL}}/api/v1/approvals",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify({reason:$json.reason,action_class:$json.action_class})}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{$execution.id}}-Hold_For_Review"
+            },
+            {
+              "name": "X-Correlation-ID",
+              "value": "={{$execution.id}}"
+            }
+          ]
+        }
+      },
+      "id": "n6",
+      "name": "Hold For Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_IN_N8N_UI",
+          "name": "ASTRA_API_TOKEN"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Policy Evaluate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policy Evaluate": {
+      "main": [
+        [
+          {
+            "node": "Class B Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Class B Allowed?": {
+      "main": [
+        [
+          {
+            "node": "Outlook Send",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hold For Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outlook Send": {
+      "main": [
+        [
+          {
+            "node": "Record Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "Africa/Cairo",
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_WF-004_ID"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "ASTRA-X208"
+    },
+    {
+      "name": "PROD"
+    }
+  ]
+}
