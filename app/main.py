@@ -106,6 +106,15 @@ def health():
             "n8n": "not_connected",
             "email_sending": "not_connected",
         },
+        "security": {
+            "environment": os.getenv("APP_ENV", "development").strip().lower(),
+            "shared_bearer_gate": (
+                "configured" if len(os.getenv("API_AUTH_TOKEN", "")) >= 32
+                else ("development_bypass" if os.getenv("APP_ENV", "development").strip().lower() not in {"production", "prod"} else "not_configured")
+            ),
+            "full_user_identity_and_rbac": "not_implemented",
+            "tenant_isolation": "not_implemented",
+        },
         "production_ready": False,
         "production_blockers": [
             "Role-based user authentication and authorization are not implemented; the shared bearer token is only a perimeter gate.",
