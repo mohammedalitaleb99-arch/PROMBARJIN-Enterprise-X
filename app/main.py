@@ -1,3 +1,5 @@
+import os
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
@@ -46,7 +48,7 @@ app=FastAPI(
 
 @app.middleware("http")
 async def production_api_bearer_gate(request: Request, call_next):
-    if IS_PRODUCTION and request.url.path.startswith("/api/"):
+    if os.getenv("APP_ENV", "development").strip().lower() in {"production", "prod"} and request.url.path.startswith("/api/"):
         expected = os.getenv("API_AUTH_TOKEN", "")
         if len(expected) < 32:
             return JSONResponse(
