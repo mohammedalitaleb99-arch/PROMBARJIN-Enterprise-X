@@ -14,3 +14,21 @@ def test_source_allowlist_requires_https_and_exact_domain_boundary():
 
 def test_source_allowlist_rejects_malformed_ports():
     assert not _allowed("https://www.sec.gov:invalid/")
+
+
+def test_production_api_gate_fails_closed_without_valid_shared_token(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    client = TestClient(app)
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("API_AUTH_TOKEN", raising=False)
+    assert client.get("/api/state").status_code == 503
+
+    token = "t" * 48
+    monkeypatch.setenv("API_AUTH_TOKEN", token)
+    assert client.get("/api/state").status_code == 401
+    response = client.get("/api/state", headers={"Authorization": "Bearer " + token})
+    assert response.status_code == 200
+
+    monkeypatch.setenv("APP_ENV", "development")

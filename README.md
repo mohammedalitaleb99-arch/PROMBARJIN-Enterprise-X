@@ -48,3 +48,10 @@ Authentication/authorization middleware, tenant isolation, backend connectors to
 The reconciliation engine now persists aggregate state, permits only field-level non-overlapping stale patches to merge, and records a server-generated hash chain. Legacy event rows receive a forward integrity baseline on first verification; this does not prove that historic rows were never changed before that baseline.
 
 The source-fetch endpoint accepts HTTPS allowlisted hosts only and revalidates every redirect target. Do not expose write endpoints publicly until authentication and tenant authorization are implemented and tested.
+
+
+## Public API safety gate
+
+When deploying, set APP_ENV=production and configure API_AUTH_TOKEN with a cryptographically random value of at least 32 characters in the hosting provider's secret manager. The API then rejects unauthenticated requests and disables interactive API documentation. The PWA prompts for the token and keeps it only in session storage.
+
+This is a single shared bearer-token perimeter control, not enterprise identity management. It does not provide per-user roles, tenant isolation, MFA, account lifecycle management, or fine-grained ABAC. Production readiness remains false until those controls are implemented and independently tested.

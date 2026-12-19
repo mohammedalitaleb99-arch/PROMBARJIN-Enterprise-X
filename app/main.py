@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -32,7 +32,32 @@ def _collect_research_evidence(message:str):
 async def lifespan(app:FastAPI):
     init_db(); init_reconciliation_db(); yield
 
-app=FastAPI(title='PROMBARJIN Ω Enterprise X',version='3.0.0',lifespan=lifespan)
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+IS_PRODUCTION = APP_ENV in {"production", "prod"}
+app=FastAPI(
+    title="PROMBARJIN Ω Enterprise X",
+    version="3.0.0",
+    lifespan=lifespan,
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
+)
+
+
+@app.middleware("http")
+async def production_api_bearer_gate(request: Request, call_next):
+    if IS_PRODUCTION and request.url.path.startswith("/api/"):
+        expected = os.getenv("API_AUTH_TOKEN", "")
+        if len(expected) < 32:
+            return JSONResponse(
+                {"detail": "API is locked: configure a random API_AUTH_TOKEN of at least 32 characters."},
+                status_code=503,
+            )
+        authorization = request.headers.get("authorization", "")
+        scheme, _, supplied = authorization.partition(" ")
+        if scheme.lower() != "bearer" or not secrets.compare_digest(supplied, expected):
+            return JSONResponse({"detail": "Authentication required."}, status_code=401)
+    return await call_next(request)
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
 init_db(); init_reconciliation_db()
 
@@ -81,7 +106,7 @@ def health():
         },
         "production_ready": False,
         "production_blockers": [
-            "Authentication and authorization middleware are not implemented.",
+            "Role-based user authentication and authorization are not implemented; the shared bearer token is only a perimeter gate.",
             "Tenant isolation has not been implemented or independently tested.",
             "External application connectors and credentials are not configured in this backend.",
             "Production deployment, backup restoration, and disaster-recovery tests are not evidenced.",
