@@ -55,3 +55,8 @@ The source-fetch endpoint accepts HTTPS allowlisted hosts only and revalidates e
 When deploying, set APP_ENV=production and configure API_AUTH_TOKEN with a cryptographically random value of at least 32 characters in the hosting provider's secret manager. The API then rejects unauthenticated requests and disables interactive API documentation. The PWA prompts for the token and keeps it only in session storage.
 
 This is a single shared bearer-token perimeter control, not enterprise identity management. It does not provide per-user roles, tenant isolation, MFA, account lifecycle management, or fine-grained ABAC. Production readiness remains false until those controls are implemented and independently tested.
+
+
+## Production hosting requirements
+
+The Render blueprint defaults to APP_ENV=production and deliberately leaves DATABASE_URL and API_AUTH_TOKEN as secret-manager values. The API refuses production requests unless a durable PostgreSQL DATABASE_URL and a random API_AUTH_TOKEN of at least 32 characters are configured. Do not rely on SQLite under a free/ephemeral web-service filesystem for production records.

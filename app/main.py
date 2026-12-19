@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from .db import init_db, add_message, get_messages, add_memory, get_memories, add_decision, get_decisions, connect, _execute
+from .db import init_db, add_message, get_messages, add_memory, get_memories, add_decision, get_decisions, connect, _execute, database_url
 from .ai import generate_reply
 from .online import quote, fetch_public_source
 from .omega_engine import EvidenceItem, build_runtime_context, final_quality_gate
@@ -49,6 +49,8 @@ app=FastAPI(
 @app.middleware("http")
 async def production_api_bearer_gate(request: Request, call_next):
     if os.getenv("APP_ENV", "development").strip().lower() in {"production", "prod"} and request.url.path.startswith("/api/"):
+        if not database_url():
+            return JSONResponse({"detail": "API is locked: production requires a durable PostgreSQL DATABASE_URL; SQLite fallback is not accepted."}, status_code=503)
         expected = os.getenv("API_AUTH_TOKEN", "")
         if len(expected) < 32:
             return JSONResponse(
@@ -114,6 +116,7 @@ def health():
             ),
             "full_user_identity_and_rbac": "not_implemented",
             "tenant_isolation": "not_implemented",
+            "database_durability": "postgresql_configured" if database_url() else "sqlite_fallback_not_production_safe",
         },
         "production_ready": False,
         "production_blockers": [

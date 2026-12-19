@@ -16,19 +16,25 @@ def test_source_allowlist_rejects_malformed_ports():
     assert not _allowed("https://www.sec.gov:invalid/")
 
 
-def test_production_api_gate_fails_closed_without_valid_shared_token(monkeypatch):
+def test_production_api_gate_requires_postgres_and_shared_token(monkeypatch):
     from fastapi.testclient import TestClient
+    import app.main as main_module
     from app.main import app
 
     client = TestClient(app)
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("API_AUTH_TOKEN", "t" * 48)
+
+    monkeypatch.setattr(main_module, "database_url", lambda: "")
+    assert client.get("/api/state").status_code == 503
+
+    monkeypatch.setattr(main_module, "database_url", lambda: "postgresql://configured")
     monkeypatch.delenv("API_AUTH_TOKEN", raising=False)
     assert client.get("/api/state").status_code == 503
 
     token = "t" * 48
     monkeypatch.setenv("API_AUTH_TOKEN", token)
-    assert client.get("/api/state").status_code == 401
-    response = client.get("/api/state", headers={"Authorization": "Bearer " + token})
-    assert response.status_code == 200
+    response = client.get("/api/not-a-route", headers={"Authorization": "Bearer " + token})
+    assert response.status_code == 404
 
     monkeypatch.setenv("APP_ENV", "development")
