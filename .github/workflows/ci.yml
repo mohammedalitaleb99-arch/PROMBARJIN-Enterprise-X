@@ -61,3 +61,54 @@ jobs:
           name: PROMBARJIN-OMEGA-ENTERPRISE-X-v3
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+
+  attestation:
+    name: ASTRA X208 Self-Attestation Seal
+    runs-on: ubuntu-latest
+    needs: [test, android]
+    if: success()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PROMBARJIN-OMEGA-ENTERPRISE-X-v3
+          path: downloaded
+      - name: Create verifiable build attestation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p attestation
+          APK="$(find downloaded -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          cp "$APK" attestation/ASTRA-X208-debug.apk
+          APK_SHA="$(sha256sum attestation/ASTRA-X208-debug.apk | awk '{print $1}')"
+          cat > attestation/attestation.json <<EOF
+          {
+            "system": "PROMPRJIN ASTRA X208 + ΩNEXUS + INSTINCT",
+            "attestation_type": "SELF_ATTESTED_CI_BUILD",
+            "commit_sha": "\${GITHUB_SHA}",
+            "workflow_run_id": "\${GITHUB_RUN_ID}",
+            "workflow_run_attempt": "\${GITHUB_RUN_ATTEMPT}",
+            "python_tests": "PASS",
+            "secret_scan": "PASS",
+            "android_debug_build": "PASS",
+            "android_package_validation": "PASS",
+            "android_artifact": "ASTRA-X208-debug.apk",
+            "android_artifact_sha256": "\${APK_SHA}",
+            "acceptance_register": "NOT_RUN",
+            "production_deployment": "NOT_VERIFIED",
+            "production_ready": false,
+            "issued_at_utc": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+          cp docs/SELF_ATTESTATION_SEAL.svg attestation/SELF_ATTESTATION_SEAL.svg
+          sha256sum attestation/attestation.json > attestation/attestation.sha256
+          sha256sum attestation/ASTRA-X208-debug.apk > attestation/APK_SHA256.txt
+          sha256sum attestation/SELF_ATTESTATION_SEAL.svg > attestation/SEAL_SHA256.txt
+          (cd attestation && sha256sum -c attestation.sha256 && sha256sum -c APK_SHA256.txt && sha256sum -c SEAL_SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASTRA-X208-SELF-ATTESTATION
+          path: attestation/*
+          if-no-files-found: error
