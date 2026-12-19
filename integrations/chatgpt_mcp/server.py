@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -74,6 +75,33 @@ async def astra_integration_boundary(ctx: Context) -> dict[str, Any]:
             "external MCP server. Each provider requires its own API/OAuth grant "
             "and a verified adapter. No unavailable connector is represented as connected."
         ),
+    }
+
+
+@mcp.tool()
+async def astra_connector_inventory(
+    ctx: Context,
+    status: str | None = None,
+    category: str | None = None,
+    limit: int = 50,
+) -> dict[str, Any]:
+    """Search the 232-row connector registry; registry presence is not live connectivity."""
+    _authorize(ctx)
+    path = Path(__file__).resolve().parents[1] / "catalog" / "chatgpt_connector_inventory.json"
+    inventory = json.loads(path.read_text(encoding="utf-8"))
+    rows = inventory.get("records", [])
+    if status:
+        rows = [row for row in rows if (row.get("status") or "").casefold() == status.casefold()]
+    if category:
+        rows = [row for row in rows if (row.get("domain") or "").casefold() == category.casefold()]
+    limit = max(1, min(int(limit), 100))
+    return {
+        "source": inventory.get("source"),
+        "inventory_record_count": inventory.get("record_count"),
+        "matched_count": len(rows),
+        "returned_count": min(len(rows), limit),
+        "records": rows[:limit],
+        "warning": inventory.get("warning"),
     }
 
 if __name__ == "__main__":
