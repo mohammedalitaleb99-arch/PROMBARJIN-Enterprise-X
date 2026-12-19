@@ -76,6 +76,8 @@ jobs:
           path: downloaded
       - name: Create verifiable build attestation
         shell: bash
+        env:
+          SOURCE_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           mkdir -p attestation
@@ -87,7 +89,8 @@ jobs:
           {
             "system": "PROMPRJIN ASTRA X208 + ΩNEXUS + INSTINCT",
             "attestation_type": "SELF_ATTESTED_CI_BUILD",
-            "commit_sha": "${GITHUB_SHA}",
+            "tested_commit_sha": "${GITHUB_SHA}",
+            "source_commit_sha": "${SOURCE_COMMIT_SHA}",
             "workflow_run_id": "${GITHUB_RUN_ID}",
             "workflow_run_attempt": "${GITHUB_RUN_ATTEMPT}",
             "python_tests": "PASS",
@@ -109,7 +112,8 @@ jobs:
           sha256sum -c attestation/attestation.sha256
           sha256sum -c attestation/APK_SHA256.txt
           sha256sum -c attestation/SEAL_SHA256.txt
-          grep -F "\"commit_sha\": \"${GITHUB_SHA}\"" attestation/attestation.json
+          grep -F "\"tested_commit_sha\": \"${GITHUB_SHA}\"" attestation/attestation.json
+          grep -F "\"source_commit_sha\": \"${SOURCE_COMMIT_SHA}\"" attestation/attestation.json
           grep -F "\"workflow_run_id\": \"${GITHUB_RUN_ID}\"" attestation/attestation.json
           grep -F "\"android_artifact_sha256\": \"${APK_SHA}\"" attestation/attestation.json
           if grep -F '\${' attestation/attestation.json; then exit 1; fi
