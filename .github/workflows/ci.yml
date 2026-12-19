@@ -106,7 +106,9 @@ jobs:
           sha256sum attestation/attestation.json > attestation/attestation.sha256
           sha256sum attestation/ASTRA-X208-debug.apk > attestation/APK_SHA256.txt
           sha256sum attestation/SELF_ATTESTATION_SEAL.svg > attestation/SEAL_SHA256.txt
-          (cd attestation && sha256sum -c attestation.sha256 && sha256sum -c APK_SHA256.txt && sha256sum -c SEAL_SHA256.txt)
+          sha256sum -c attestation/attestation.sha256
+          sha256sum -c attestation/APK_SHA256.txt
+          sha256sum -c attestation/SEAL_SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
           name: ASTRA-X208-SELF-ATTESTATION
