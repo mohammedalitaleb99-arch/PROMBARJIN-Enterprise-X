@@ -1,4 +1,4 @@
-const CACHE = 'prombarjin-v1';
+const CACHE = 'astra-x208-v2';
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/','/static/app.css','/static/app.js','/static/manifest.webmanifest']))));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
