@@ -36,8 +36,37 @@ def test_staged_n8n_workflows_are_valid_json_and_inactive():
         assert workflow.get("active") is False
 
 
-def test_workflow_importer_fails_closed_on_placeholders():
-    source = (ROOT / "scripts" / "upload_n8n.py").read_text(encoding="utf-8")
-    assert 'if wf.get("active") is True' in source
-    assert '"REPLACE_" in value' in source
-    assert 'unresolved placeholders must be replaced before import' in source
+def test_workflow_validator_rejects_unresolved_placeholders(tmp_path):
+    from scripts.n8n_validation import validate_workflow
+    workflow = {
+        "name": "WF-TEST",
+        "active": False,
+        "nodes": [{"name": "API", "type": "n8n-nodes-base.httpRequest", "parameters": {"url": "https://example.invalid/REPLACE_ENDPOINT"}}],
+        "connections": {},
+    }
+    path = tmp_path / "workflow.json"
+    path.write_text(json.dumps(workflow), encoding="utf-8")
+    try:
+        validate_workflow(path)
+    except ValueError as exc:
+        assert "unresolved placeholders" in str(exc)
+    else:
+        raise AssertionError("placeholder workflow must be rejected")
+
+
+def test_workflow_validator_rejects_active_source(tmp_path):
+    from scripts.n8n_validation import validate_workflow
+    workflow = {
+        "name": "WF-ACTIVE",
+        "active": True,
+        "nodes": [{"name": "Start", "type": "n8n-nodes-base.manualTrigger"}],
+        "connections": {},
+    }
+    path = tmp_path / "active.json"
+    path.write_text(json.dumps(workflow), encoding="utf-8")
+    try:
+        validate_workflow(path)
+    except ValueError as exc:
+        assert "must remain inactive" in str(exc)
+    else:
+        raise AssertionError("active workflow must be rejected")
