@@ -76,7 +76,7 @@ def init_reconciliation_db():
                     last_server_sequence BIGINT NOT NULL
                 )
             """)
-            c.execute("INSERT INTO reconciliation_checkpoints(id,last_event_hash,last_server_sequence) VALUES (1,?,0) ON CONFLICT (id) DO NOTHING", (GENESIS_HASH,))
+            _execute(c, "INSERT INTO reconciliation_checkpoints(id,last_event_hash,last_server_sequence) VALUES (1,?,0) ON CONFLICT (id) DO NOTHING", (GENESIS_HASH,))
         else:
             c.executescript("""
                 CREATE TABLE IF NOT EXISTS reconciliation_events (
