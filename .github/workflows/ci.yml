@@ -12,7 +12,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -r requirements.txt
-      - run: python -m compileall -q app
+      - name: Install MCP gateway dependencies
+        run: pip install -r requirements-mcp.txt
+      - run: python -m compileall -q app integrations scripts
+      - run: python -c "from integrations.chatgpt_mcp.server import mcp; print(mcp.name)"
       - run: pytest -q
       - name: Secret scan
         shell: bash
