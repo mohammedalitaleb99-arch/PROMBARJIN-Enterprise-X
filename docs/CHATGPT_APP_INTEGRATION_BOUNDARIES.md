@@ -9,6 +9,12 @@ A selectable ChatGPT app named **PROMPRJIN ASTRA X208 + ΩNEXUS + INSTINCT — I
 - A capability registry that distinguishes available, configured, authenticated, tested, degraded, and unavailable integrations.
 - Tool-level scopes, audit events, tenant context, and fail-closed authorization.
 
+## ChatGPT platform eligibility (checked 19 Dec 2026)
+
+OpenAI's current Help Center states that custom MCP server connections/full MCP support are available on ChatGPT Business and Enterprise/Edu on ChatGPT web. Custom MCP connections are not available on the ChatGPT mobile app. Therefore a Free-plan Android session cannot be assumed to expose this custom app picker; use an eligible web workspace/account and its permissions. The exact account/workspace entitlement must be checked in the UI.
+
+Official instructions: https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
+
 ## What repository work cannot do
 - Insert a custom app into ChatGPT's app picker without the platform's app/developer setup.
 - Copy platform-managed ChatGPT connectors or reuse their credentials in an external server.
