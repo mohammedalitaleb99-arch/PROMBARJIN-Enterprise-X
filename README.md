@@ -38,3 +38,13 @@ The server is authoritative. Duplicate idempotency keys are skipped, integrity f
 
 ## Android artifact
 GitHub Actions builds the debug artifact named **PROMBARJIN-OMEGA-ENTERPRISE-X-v3** and validates its Android package identity before upload.
+
+## Production-readiness boundary
+
+This repository is an implementation scaffold, not a certified production deployment.
+The health endpoint reports operational checks separately from production readiness.
+Authentication/authorization middleware, tenant isolation, backend connectors to Notion/Airtable/n8n/email, deployment evidence, backup restoration, and a signed Android release remain outstanding.
+
+The reconciliation engine now persists aggregate state, permits only field-level non-overlapping stale patches to merge, and records a server-generated hash chain. Legacy event rows receive a forward integrity baseline on first verification; this does not prove that historic rows were never changed before that baseline.
+
+The source-fetch endpoint accepts HTTPS allowlisted hosts only and revalidates every redirect target. Do not expose write endpoints publicly until authentication and tenant authorization are implemented and tested.

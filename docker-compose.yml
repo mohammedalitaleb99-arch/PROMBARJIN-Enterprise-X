@@ -1,7 +1,7 @@
 services:
   prombarjin:
     build: .
-    ports: ["8000:8000"]
+    ports: ["8000:10000"]
     env_file: .env
     volumes:
       - prombarjin_data:/data

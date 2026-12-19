@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from .db import init_db, add_message, get_messages, add_memory, get_memories, add_decision, get_decisions
+from .db import init_db, add_message, get_messages, add_memory, get_memories, add_decision, get_decisions, connect, _execute
 from .ai import generate_reply
 from .online import quote, fetch_public_source
 from .omega_engine import EvidenceItem, build_runtime_context, final_quality_gate
@@ -44,7 +44,50 @@ class DecisionRequest(BaseModel): title:str; rationale:str; confidence:int=75
 def home(): return (BASE/'static/index.html').read_text(encoding='utf-8')
 
 @app.get('/health')
-def health(): return {'status':'ok','service':'prombarjin-enterprise-x','version':'3.0.0','internet_gateway':True,'market_gateway':True,'omega_runtime':True,'governance_gate':True,'offline_reconciliation':True,'ledger_integrity':ledger_verify()}
+def health():
+    database_ok = False
+    database_error = None
+    try:
+        with connect() as connection:
+            _execute(connection, "SELECT 1")
+            database_ok = True
+    except Exception as exc:
+        database_error = type(exc).__name__
+
+    try:
+        ledger = ledger_verify()
+    except Exception as exc:
+        ledger = {"valid": False, "reason": type(exc).__name__}
+
+    service_ok = database_ok and bool(ledger.get("valid"))
+    return {
+        "status": "ok" if service_ok else "degraded",
+        "service": "prombarjin-enterprise-x",
+        "version": "3.0.0",
+        "database": {"reachable": database_ok, "error_type": database_error},
+        "ledger_integrity": ledger,
+        "capabilities": {
+            "omega_runtime": "loaded",
+            "governance_rules": "implemented_but_not_production_certified",
+            "offline_reconciliation": "implemented_with_server_side_hash_chain",
+            "public_source_fetch": "allowlisted_https_with_redirect_validation",
+            "market_quote": "public_provider_not_health_checked",
+        },
+        "application_integrations": {
+            "notion": "not_connected_to_this_backend",
+            "airtable": "not_connected_to_this_backend",
+            "n8n": "not_connected",
+            "email_sending": "not_connected",
+        },
+        "production_ready": False,
+        "production_blockers": [
+            "Authentication and authorization middleware are not implemented.",
+            "Tenant isolation has not been implemented or independently tested.",
+            "External application connectors and credentials are not configured in this backend.",
+            "Production deployment, backup restoration, and disaster-recovery tests are not evidenced.",
+            "Android artifact is a debug build, not a signed production release.",
+        ],
+    }
 
 @app.get('/api/state')
 def state(): return {'memories':get_memories(),'decisions':get_decisions(),'messages':get_messages()}
