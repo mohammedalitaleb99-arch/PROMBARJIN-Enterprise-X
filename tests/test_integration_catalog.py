@@ -39,5 +39,5 @@ def test_staged_n8n_workflows_are_valid_json_and_inactive():
 def test_workflow_importer_fails_closed_on_placeholders():
     source = (ROOT / "scripts" / "upload_n8n.py").read_text(encoding="utf-8")
     assert 'if wf.get("active") is True' in source
-    assert 'if "REPLACE_" in value' in source
+    assert '"REPLACE_" in value' in source
     assert 'unresolved placeholders must be replaced before import' in source
