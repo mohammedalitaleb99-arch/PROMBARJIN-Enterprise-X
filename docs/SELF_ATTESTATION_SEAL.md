@@ -27,11 +27,11 @@ The attestation artifact contains:
 
 Download the artifact named ASTRA-X208-SELF-ATTESTATION, extract it, and run:
 
-\`\`\`bash
+```bash
 sha256sum -c attestation.sha256
 sha256sum -c APK_SHA256.txt
 sha256sum -c SEAL_SHA256.txt
-\`\`\`
+```
 
 A successful digest check confirms that the downloaded files match the included hashes. It does not establish who produced the artifact unless the GitHub Actions run and repository permissions are independently trusted.
 

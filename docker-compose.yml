@@ -2,7 +2,9 @@ services:
   prombarjin:
     build: .
     ports: ["8000:10000"]
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     volumes:
       - prombarjin_data:/data
     restart: unless-stopped

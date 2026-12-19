@@ -1,5 +1,4 @@
 const chat=document.getElementById('chat'),input=document.getElementById('input'),send=document.getElementById('send'),profile=document.getElementById('profile'),statusNode=document.getElementById('status');
-const host=window.location.hostname;
 const localOrigin=(window.location.protocol==='http:'||window.location.protocol==='https:')?window.location.origin:null;
 const API_BASES=[localOrigin,'https://prombarjin-enterprise-x.onrender.com'].filter((v,i,a)=>v&&!a.slice(0,i).includes(v));
 function setStatus(text){if(statusNode)statusNode.textContent=text;}

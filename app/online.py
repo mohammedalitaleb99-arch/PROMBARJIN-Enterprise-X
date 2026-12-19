@@ -1,4 +1,3 @@
-import os
 from datetime import datetime, timezone
 from urllib.parse import urlparse, quote as urlquote, urljoin
 import httpx
