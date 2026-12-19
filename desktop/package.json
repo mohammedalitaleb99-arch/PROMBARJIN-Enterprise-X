@@ -1,0 +1,28 @@
+{
+  "name": "astra-x208-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PROMPRJIN ASTRA X208 desktop client",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:mac": "electron-builder --mac dmg --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never"
+  },
+  "devDependencies": {
+    "electron": "34.3.3",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.etsousman.astrax208",
+    "productName": "PROMPRJIN ASTRA X208",
+    "directories": { "output": "dist" },
+    "files": ["main.cjs", "preload.cjs", "package.json"],
+    "artifactName": "ASTRA-X208-${version}-${os}-${arch}.${ext}",
+    "linux": { "category": "Office", "target": ["AppImage", "deb"] },
+    "win": { "target": ["nsis"] },
+    "mac": { "target": ["dmg"] }
+  }
+}

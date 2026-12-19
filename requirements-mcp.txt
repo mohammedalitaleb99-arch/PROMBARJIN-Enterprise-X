@@ -1,0 +1,4 @@
+mcp>=1.9,<2.0
+httpx==0.28.1
+# Keep FastAPI 0.116.1 compatible; MCP's broad Starlette dependency otherwise upgrades too far.
+starlette==0.47.3
