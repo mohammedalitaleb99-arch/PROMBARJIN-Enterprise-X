@@ -87,15 +87,15 @@ jobs:
           {
             "system": "PROMPRJIN ASTRA X208 + ΩNEXUS + INSTINCT",
             "attestation_type": "SELF_ATTESTED_CI_BUILD",
-            "commit_sha": "\${GITHUB_SHA}",
-            "workflow_run_id": "\${GITHUB_RUN_ID}",
-            "workflow_run_attempt": "\${GITHUB_RUN_ATTEMPT}",
+            "commit_sha": "${GITHUB_SHA}",
+            "workflow_run_id": "${GITHUB_RUN_ID}",
+            "workflow_run_attempt": "${GITHUB_RUN_ATTEMPT}",
             "python_tests": "PASS",
             "secret_scan": "PASS",
             "android_debug_build": "PASS",
             "android_package_validation": "PASS",
             "android_artifact": "ASTRA-X208-debug.apk",
-            "android_artifact_sha256": "\${APK_SHA}",
+            "android_artifact_sha256": "${APK_SHA}",
             "acceptance_register": "NOT_RUN",
             "production_deployment": "NOT_VERIFIED",
             "production_ready": false,
@@ -109,6 +109,10 @@ jobs:
           sha256sum -c attestation/attestation.sha256
           sha256sum -c attestation/APK_SHA256.txt
           sha256sum -c attestation/SEAL_SHA256.txt
+          grep -F "\"commit_sha\": \"${GITHUB_SHA}\"" attestation/attestation.json
+          grep -F "\"workflow_run_id\": \"${GITHUB_RUN_ID}\"" attestation/attestation.json
+          grep -F "\"android_artifact_sha256\": \"${APK_SHA}\"" attestation/attestation.json
+          if grep -F '\${' attestation/attestation.json; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: ASTRA-X208-SELF-ATTESTATION
