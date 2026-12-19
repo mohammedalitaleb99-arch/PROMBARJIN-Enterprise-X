@@ -1,0 +1,231 @@
+{
+  "name": "WF-006 GCIOS - APPROVAL GATE (TEST)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gcios-gate-test",
+        "responseMode": "onReceived"
+      },
+      "id": "n1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ASTRA_API_URL}}/api/v1/approvals/classify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify($json.body)}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{$execution.id}}-Classify_Action"
+            },
+            {
+              "name": "X-Correlation-ID",
+              "value": "={{$execution.id}}"
+            }
+          ]
+        }
+      },
+      "id": "n2",
+      "name": "Classify Action",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_IN_N8N_UI",
+          "name": "ASTRA_API_TOKEN"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{$json.allowed_automatic}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "n3",
+      "name": "Automatic Allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ASTRA_API_URL}}/api/v1/audit/events",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify({action:\"gate.allow\",resource_type:\"action\",result:\"allowed\"})}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{$execution.id}}-Record_Allow"
+            },
+            {
+              "name": "X-Correlation-ID",
+              "value": "={{$execution.id}}"
+            }
+          ]
+        }
+      },
+      "id": "n4",
+      "name": "Record Allow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_IN_N8N_UI",
+          "name": "ASTRA_API_TOKEN"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ASTRA_API_URL}}/api/v1/approvals",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify($json)}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{$execution.id}}-Create_Approval_Request"
+            },
+            {
+              "name": "X-Correlation-ID",
+              "value": "={{$execution.id}}"
+            }
+          ]
+        }
+      },
+      "id": "n5",
+      "name": "Create Approval Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_IN_N8N_UI",
+          "name": "ASTRA_API_TOKEN"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Classify Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Action": {
+      "main": [
+        [
+          {
+            "node": "Automatic Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Automatic Allowed?": {
+      "main": [
+        [
+          {
+            "node": "Record Allow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "Africa/Cairo",
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_WF-004_ID"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "ASTRA-X208"
+    },
+    {
+      "name": "TEST"
+    }
+  ]
+}
