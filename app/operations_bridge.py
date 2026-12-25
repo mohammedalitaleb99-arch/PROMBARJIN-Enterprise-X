@@ -7,6 +7,7 @@ approval decisions; it never executes external side effects.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import uuid
@@ -87,7 +88,7 @@ def _authorize(api_key: str | None) -> None:
     expected = os.getenv("PROMBARJIN_OPERATIONS_API_KEY", "").strip()
     if not expected:
         raise HTTPException(status_code=503, detail="Operations Bridge is not configured: set PROMBARJIN_OPERATIONS_API_KEY on the server.")
-    if not api_key or not hashlib.sha256(api_key.encode()).digest() == hashlib.sha256(expected.encode()).digest():
+    if not api_key or not hmac.compare_digest(api_key, expected):
         raise HTTPException(status_code=401, detail="Invalid Operations Bridge API key.")
 
 
