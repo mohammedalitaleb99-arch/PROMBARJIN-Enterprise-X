@@ -31,12 +31,12 @@ def _collect_research_evidence(message:str):
 
 @asynccontextmanager
 async def lifespan(app:FastAPI):
-    init_db(); init_reconciliation_db(); init_operations_bridge_db(); init_operations_bridge_db(); yield
+    init_db(); init_reconciliation_db(); init_operations_bridge_db(); yield
 
 app=FastAPI(title='PROMBARJIN Ω Enterprise X',version='3.0.0',lifespan=lifespan)
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
 app.include_router(operations_bridge_router)
-init_db(); init_reconciliation_db()
+init_db(); init_reconciliation_db(); init_operations_bridge_db()
 
 class ChatRequest(BaseModel): message:str
 class MemoryRequest(BaseModel): key:str; value:str
