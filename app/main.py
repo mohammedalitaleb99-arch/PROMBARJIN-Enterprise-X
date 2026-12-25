@@ -13,6 +13,7 @@ from .omega_strict import build_strict_runtime
 from .models.reconciliation import ReconcileBatch
 from .core.reconciliation import GovernedReconciliationEngine
 from .reconciliation_store import init_reconciliation_db, ledger_verify
+from .operations_bridge import router as operations_bridge_router, init_operations_bridge_db
 
 BASE=Path(__file__).resolve().parent.parent
 RESEARCH_SOURCE_URLS={"EIA":"https://www.eia.gov/","IEA":"https://www.iea.org/","SEC":"https://www.sec.gov/"}
@@ -30,10 +31,11 @@ def _collect_research_evidence(message:str):
 
 @asynccontextmanager
 async def lifespan(app:FastAPI):
-    init_db(); init_reconciliation_db(); yield
+    init_db(); init_reconciliation_db(); init_operations_bridge_db(); init_operations_bridge_db(); yield
 
 app=FastAPI(title='PROMBARJIN Ω Enterprise X',version='3.0.0',lifespan=lifespan)
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
+app.include_router(operations_bridge_router)
 init_db(); init_reconciliation_db()
 
 class ChatRequest(BaseModel): message:str
